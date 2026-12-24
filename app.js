@@ -1,5 +1,6 @@
 import { PARTS, GROUPS, SYSTEMS, BORN, TIMELINE, AFTER, COMPARE, SAME, FIGURES, MOMENTS, TOUR, SOURCES } from './data.js';
 import { createInsideUi, firstStop, isStop, stopFor } from './inside-ui.js';
+import { along } from './baby.js';
 import { createSearch, searchParts } from './search.js';
 
 const $ = id => document.getElementById(id), body = document.body, html = document.documentElement;
@@ -21,8 +22,9 @@ const T = {
   alone: ['Show alone', 'הצגה לבד'], back: ['Show the rest', 'הצגת השאר'], frame: ['Bring into view', 'מיקוד'], partOf: ['Part of', 'חלק מ'],
   only: { f: ['Only in the female body', 'רק בגוף של אישה'], m: ['Only in the male body', 'רק בגוף של גבר'] }, onlyF: ['Only in a woman', 'רק אצל אישה'], onlyM: ['Only in a man', 'רק אצל גבר'],
   search: ['Search parts', 'חיפוש חלקים'], none: ['No part matches that name.', 'לא נמצא חלק בשם הזה.'], find: ['Search', 'חיפוש'], sysLead: ['Choose a system to see only the parts that do the work.', 'בחרו מערכת כדי לראות רק את החלקים שמפעילים אותה.'],
-  play: ['Play', 'הפעלה'], pause: ['Pause', 'עצירה'], weekLabel: ['Weeks since fertilisation', 'שבועות מההפריה'], week: ['Week', 'שבוע'], growLead: ['Nearly every organ begins to form in the first eight weeks. Move through the weeks to see them appear.', 'כמעט כל האיברים מתחילים להיווצר בשמונת השבועות הראשונים. התקדמו בשבועות כדי לראות אותם מופיעים.'],
-  growNote: ['Organs are shown at adult size and shape, so you can recognise them. In reality everything here would fit in the palm of a hand. Weeks are counted from fertilisation. Doctors usually count from the last period, which adds two weeks.', 'האיברים מוצגים בגודל ובצורה של מבוגר כדי שתוכלו לזהות אותם. במציאות כל זה נכנס בכף יד. השבועות נספרים מההפריה. רופאים סופרים בדרך כלל מהווסת האחרונה, וזה מוסיף שבועיים.'], after: ['After birth', 'אחרי הלידה'],
+  play: ['Play', 'הפעלה'], pause: ['Pause', 'עצירה'], weekLabel: ['Weeks since fertilisation', 'שבועות מההפריה'], week: ['Week', 'שבוע'], growLead: ['From one cell to a baby. Nearly every organ begins to form in the first eight weeks, and you can watch each one appear.', 'מתא אחד עד תינוק. כמעט כל האיברים מתחילים להיווצר בשמונת השבועות הראשונים, ואפשר לראות כל אחד מהם מופיע.'],
+  speed: ['Speed', 'מהירות'], slow: ['Slow', 'איטי'], normal: ['Default', 'רגיל'], fast: ['Fast', 'מהיר'], lookLabel: ['What to show', 'מה להציג'], within: ['See inside', 'מבט פנימה'], outside: ['Outside', 'מבחוץ'], day: ['Day', 'יום'], start: ['Start', 'ההתחלה'], long: ['long', 'אורך'], heavy: ['weight', 'משקל'], about: ['about as long as', 'בערך באורך של'], babyLoad: ['Loading the baby', 'טוען את העובר'], babyFail: ['The baby model did not load. Check your connection and try again.', 'דגם העובר לא נטען. בדקו את החיבור ונסו שוב.'],
+  growNote: ['This is a simplified model made for this app, not a scan. The organs are adult ones reshaped to fit, and a few small ones are left out. It is not drawn to scale: the first weeks are enlarged many times. Length is from the top of the head to the bottom, and sizes are averages. Weeks are counted from fertilisation. Doctors usually count from the last period, which adds two weeks.', 'זה דגם מפושט שנבנה לאפליקציה, לא סריקה. האיברים הם של מבוגר והותאמו לגוף הקטן, וכמה איברים קטנים לא מוצגים. הציור לא בקנה מידה: השבועות הראשונים מוגדלים פי כמה וכמה. האורך נמדד מקצה הראש עד הישבן, והמידות הן ממוצעים. השבועות נספרים מההפריה. רופאים סופרים בדרך כלל מהווסת האחרונה, וזה מוסיף שבועיים.'], after: ['After birth', 'אחרי הלידה'],
   cmpLead: ['The two bodies are far more alike than different. These are averages, and people of the same sex differ from each other a lot.', 'שני הגופים דומים הרבה יותר משהם שונים. אלה ממוצעים, ובין אנשים מאותו מין יש הבדלים גדולים.'], cmpAvg: ['Average adult', 'מבוגר ממוצע'], cmpSame: ['What is the same', 'מה זהה'], cmpBones: ['A clue in the bones', 'רמז בעצמות'], cmpBonesT: ['The pelvis is the easiest way to tell a female skeleton from a male one. Compare them here.', 'האגן הוא הדרך הקלה ביותר להבדיל בין שלד של אישה לשלד של גבר. השוו ביניהם כאן.'], cmpShow: ['Compare the hips', 'השוואת האגן'],
   cmpModels: ['The two models come from scans of two real people, so their height and build are theirs alone, not an average.', 'שני הדגמים מבוססים על סריקות של שני אנשים אמיתיים, ולכן הגובה והמבנה הם שלהם בלבד ולא ממוצע.'],
   bpm: ['Heartbeats a minute', 'פעימות לב בדקה'], brm: ['Breaths a minute', 'נשימות בדקה'], out: ['Blood pumped', 'הזרמת דם'], lpm: ['litres a minute', 'ליטר בדקה'], doing: ['What is the body doing?', 'מה הגוף עושה?'], pulse: ['Try your own pulse', 'נסו את הדופק שלכם'], pulseT: ['Find your pulse on your wrist or neck. Tap the button with every beat, and the heart here will match yours.', 'מצאו את הדופק בפרק היד או בצוואר. הקישו על הכפתור בכל פעימה, והלב כאן יפעם בקצב שלכם.'],
@@ -45,14 +47,15 @@ const I = {
   view: ico('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), play: ico('<path d="M8 5v14l11-7z" fill="currentColor"/>'), pause: ico('<path d="M8 5v14M16 5v14"/>'),
 };
 const SECTIONS = ['parts', 'systems', 'growth', 'compare', 'alive', 'data'], ORDER = GROUPS.flatMap(g => g.ids), LAYERS = ['skin', 'muscle', 'vessel', 'organ', 'bone'];
-let S = null, view = { sec: null, part: null, sys: null }, week = 8, playing = false, labelsOn = !small.matches, exploded = 0, who = 'both', tour = -1, tall = false, lastSec = 'parts', idle = true, inside = null, rooms = null, indoors = false, moment = 'rest', ownBpm = null, taps = [];
+let S = null, view = { sec: null, part: null, sys: null }, week = 0, playing = false, labelsOn = !small.matches, exploded = 0, who = 'both', tour = -1, tall = false, lastSec = 'parts', idle = true, inside = null, rooms = null, indoors = false, moment = 'rest', ownBpm = null, taps = [];
 const opened = Date.now(), lite = (store.get('body-detail') || (small.matches || navigator.deviceMemory && navigator.deviceMemory < 6 ? 'lite' : 'hd')) === 'lite';
 
 // ---------- Search ----------
-const finder = createSearch({ t, icons: I, date: w => (w ? `${t(T.week)} ${w}` : ''), onOpen: openFound, onLight: (group, id) => { if (S && view.sec === 'search') { S.group(group?.length ? group[0].mods : null); S.hover(id); } } });
+const finder = createSearch({ t, icons: I, date: w => when(w), onOpen: openFound, onLight: (group, id) => { if (S && view.sec === 'search') { S.group(group?.length ? group[0].mods : null); S.hover(id); } } });
+const when = w => (!w ? t(T.start) : w < 1 ? `${t(T.day)} ${Math.round(w * 7)}` : `${t(T.week)} ${w}`);
 const goNow = hash => { if (location.hash.slice(1) !== hash) history.pushState(null, '', '#' + hash); route(); };   // at once, so a phone still counts it as part of the tap
 function openSearch() { if (body.classList.contains('bare')) CLICK.showUi($('showUi')); if (view.sec !== 'search') goNow('search'); finder.focus(); }
-function openFound(it) { if (!it) { go('home'); $('find').focus({ preventScroll: true }); return; } goNow(it.to); if (it.event !== undefined) { setWeek(TIMELINE[it.event][0]); $('panel').querySelector(`[data-ev="${it.event}"]`)?.scrollIntoView({ block: 'center' }); } }
+function openFound(it) { if (!it) { go('home'); $('find').focus({ preventScroll: true }); return; } goNow(it.to); if (it.event !== undefined) { playing = false; setWeek(TIMELINE[it.event][0]); $('panel').querySelector(`[data-ev="${it.event}"]`)?.scrollIntoView({ block: 'center' }); } }
 
 // ---------- Text that never moves ----------
 const seg = (label, name, opts, cur) => `<div class="ctl light" role="group" aria-label="${t(label)}">${opts.map(k => `<button type="button" data-${name}="${k}" aria-pressed="${cur === k}">${t(T[k])}</button>`).join('')}</div>`;
@@ -74,6 +77,7 @@ const markControls = () => { const free = !view.part && !view.sys && view.sec !=
 // ---------- Panel ----------
 const row = (k, v) => `<dt>${t(k)}</dt><dd><bdi>${v}</bdi></dd>`, chip = id => `<button type="button" data-go="${id}">${t(PARTS[id].n)}</button>`;
 const item = id => `<button class="item" type="button" data-go="${id}" aria-current="${view.part === id}"><b>${t(PARTS[id].n)}</b><span>${t(PARTS[id].role)}</span></button>`;
+const pickOne = (label, name, opts, cur) => `<div class="pick" role="group" aria-label="${t(label)}">${opts.map(k => `<button type="button" data-${name}="${k}" aria-pressed="${cur === k}">${t(T[k])}</button>`).join('')}</div>`;
 const PANELS = {
   search: () => finder.body(),
   part() {
@@ -85,8 +89,9 @@ const PANELS = {
   },
   parts: () => `<h2>${t(T.partsT)}</h2><input id="q" type="search" placeholder="${t(T.search)}" aria-label="${t(T.search)}" autocomplete="off"><div id="list">${partList('')}</div>`,
   systems: () => `<h2>${t(T.systemsT)}</h2><p class="lead">${t(T.sysLead)}</p>${SYSTEMS.map(s => { const o = view.sys === s.id; return `<div class="sys" style="--c:${s.c}"><button type="button" data-sys="${s.id}" aria-expanded="${o}"><i></i>${t(s.n)}<span class="val"><bdi>${t(s.fig)}</bdi></span></button>${o ? `<div class="sysx"><p>${t(s.t)}</p><div class="chips">${s.ids.map(chip).join('')}</div></div>` : ''}</div>`; }).join('')}`,
-  growth: () => `<h2>${t(T.growthT)}</h2><p class="lead">${t(T.growLead)}</p><div class="when"><div class="year"><small>${t(T.week)}</small> <span id="weekNum"></span></div><div class="row"><button class="icon" id="play" type="button"></button><input id="weekR" type="range" min="0" max="38" step="0.1" aria-label="${t(T.weekLabel)}"></div></div>
-      <ol class="events">${TIMELINE.map(([w, , x], i) => `<li><button type="button" data-ev="${i}"><time>${w ? `${t(T.week)} ${w}` : lang ? 'ההתחלה' : 'Start'}</time><span>${t(x)}</span></button></li>`).join('')}</ol><p class="note" style="margin-top:14px">${t(T.growNote)}</p>
+  growth: () => `<h2>${t(T.growthT)}</h2><p class="lead">${t(T.growLead)}</p><div class="when"><div class="now"><div class="year"><small id="weekUnit"></small> <span id="weekNum"></span></div><p id="size"></p></div><div class="row"><button class="icon" id="play" type="button"></button><input id="weekR" type="range" min="0" max="38" step="0.1" aria-label="${t(T.weekLabel)}"></div>
+      <div class="opts">${pickOne(T.speed, 'speed', ['slow', 'normal', 'fast'], speed)}${pickOne(T.lookLabel, 'look', ['within', 'outside'], look)}</div></div>
+      <ol class="events">${TIMELINE.map(([w, , x], i) => `<li><button type="button" data-ev="${i}"><time>${when(w)}</time><span>${t(x)}</span></button></li>`).join('')}</ol><p class="note" style="margin-top:14px">${t(T.growNote)}</p>
       <h3>${t(T.after)}</h3><ul class="crew">${AFTER.map(([a, x]) => `<li class="life"><b>${t(a)}</b><span>${t(x)}</span></li>`).join('')}</ul>`,
   compare() {
     const only = s => ORDER.filter(i => PARTS[i].sex === s);
@@ -115,7 +120,7 @@ function render(keepScroll) {
     p.innerHTML = `<div class="p-head">${crumb}<button class="icon" type="button" id="grow" aria-label="${t(T.bigger)}">${I.up}</button><button class="icon" type="button" id="close" aria-label="${t(T.close)}">${I.close}</button></div><div class="p-body">${PANELS[key]()}</div>`;
     if (key === 'search') finder.mount(p); if (keepScroll) p.querySelector('.p-body').scrollTop = old; if (p.hidden) { p.hidden = false; p.classList.add('closed'); p.offsetWidth; }
   }
-  p.classList.toggle('closed', !open); p.classList.toggle('tall', tall); p.classList.toggle('finding', key === 'search'); body.classList.toggle('open', open); if (key === 'growth' && open) paintWeek(); markNav(); markControls(); layout();
+  p.classList.toggle('closed', !open); p.classList.toggle('tall', tall); p.classList.toggle('finding', key === 'search'); body.classList.toggle('open', open); body.classList.toggle('growing', view.sec === 'growth'); if (key === 'growth' && open) paintWeek(); markNav(); markControls(); layout();
 }
 // On the opening screen the bodies stand beside the text, or above it when the window is tall and narrow
 const openingOffset = () => (small.matches && innerHeight > innerWidth ? [0, innerHeight * .15] : [(lang ? 1 : -1) * innerWidth * (small.matches ? .24 : .19), small.matches ? 0 : 24]);
@@ -135,13 +140,13 @@ function route() {
   if (h === 'tour') { startTour(); return; } const sex = pickedSex; pickedSex = null;
   if (PARTS[h]) {
     if (prev.sec) lastSec = prev.sec; else if (!prev.part) lastSec = 'parts'; const need = PARTS[h].sex;
-    view = { sec: null, part: h, sys: null }; leaveIdle(); stopGrowth(); alive(false); S.state.flow = ['arteries', 'veins', 'aorta', 'nerves', 'cava', 'pulmonary'].includes(h) ? 1 : 0; if (need && who !== 'both' && who !== need) setWho(need); S.group(null); S.hover(null); S.select(h, false); render(); S.focus([h], null, 1.35, undefined, who === 'both' ? need || sex : null);
+    view = { sec: null, part: h, sys: null, from: prev.sec || prev.from }; leaveIdle(); stopGrowth(); alive(false); S.state.flow = ['arteries', 'veins', 'aorta', 'nerves', 'cava', 'pulmonary'].includes(h) ? 1 : 0; if (need && who !== 'both' && who !== need) setWho(need); S.group(null); S.hover(null); S.select(h, false); render(); S.focus([h], null, 1.35, undefined, who === 'both' ? need || sex : null);
   } else if (SECTIONS.includes(h) || h === 'search' || h.startsWith('system-')) {
     const sec = h.startsWith('system-') ? 'systems' : h, sys = sec === 'systems' ? SYSTEMS.find(s => 'system-' + s.id === h) : null, same = prev.sec === sec;
-    view = { sec, part: null, sys: sys?.id || null }; lastSec = sec === 'search' ? 'parts' : sec; leaveIdle(); S.select(null); S.hover(null); S.state.flow = sys?.flow || 0; alive(sec === 'alive'); if (sec === 'growth') { S.group(null); S.setWeek(week); } else stopGrowth();
+    view = { sec, part: null, sys: sys?.id || null }; lastSec = sec === 'search' ? 'parts' : sec; leaveIdle(); S.select(null); S.hover(null); S.state.flow = sys?.flow || 0; alive(sec === 'alive'); if (sec === 'growth') { S.group(null); if (!same) startGrowth(prev.part && prev.from === 'growth'); } else stopGrowth();
     S.group(sys ? sys.ids : sec === 'alive' ? ['heart', 'aorta', 'cava', 'pulmonary', 'arteries', 'veins', 'lungs', 'diaphragm'] : null); render(same); if (sec === 'search') finder.light();
     if (sys) S.focus(sys.ids, [.26, .06, 1], 1.12); else if (sec === 'alive') { S.focus(['lungs', 'heart', 'diaphragm'], [.3, .1, 1], 1.5, undefined, who === 'both' ? 'f' : null); } else S.home(prev.sec || prev.part ? undefined : 1100);
-  } else { view = { sec: null, part: null, sys: null }; stopGrowth(); alive(false); S.state.flow = 0; S.select(null); S.group(null); S.hover(null); render(); }
+  } else { view = { sec: null, part: null, sys: null }; stopGrowth(); if (prev.sec === 'growth') S.home(); alive(false); S.state.flow = 0; S.select(null); S.group(null); S.hover(null); render(); }
 }
 function setWho(w) { who = w; S.setWho(w); markControls(); }
 function setLayer(L) { leaveIdle(); S.setLayer(L); if (view.part || view.sys || ['growth', 'alive', 'search'].includes(view.sec)) go('home'); markControls(); }
@@ -158,14 +163,30 @@ async function goIndoors(id, point) {
 function goOutdoors() { indoors = false; rooms?.leave(); body.classList.remove('indoors'); S.controls.enabled = true; S.resize(); markNav(); }
 
 // ---------- Growth ----------
-let shown = -2;
+// Weeks a second: up to week 11, when most of the building happens, and after it
+const SPEEDS = { slow: [.16, .5], normal: [.35, 1], fast: [1, 2.8] };
+let shown = -2, follow = true, look = 'within', speed = SPEEDS[store.get('body-speed')] ? store.get('body-speed') : 'normal', babyBad = false;
+// Average length from head to bottom in mm, and weight in grams
+const LENGTH = [[0, .1], [1, .15], [2, .3], [3, 2], [4, 4], [5, 8], [6, 13], [7, 18], [8, 30], [9, 50], [10, 61], [12, 87], [14, 120], [16, 140], [18, 160], [20, 190], [24, 230], [28, 270], [32, 300], [36, 340], [38, 360]];
+const WEIGHT = [[9, 8], [10, 14], [12, 45], [14, 110], [16, 200], [18, 320], [20, 460], [22, 630], [24, 820], [26, 1000], [28, 1300], [30, 1700], [32, 2100], [36, 2900], [38, 3400]];
+const LIKE = [[0, ['a speck of dust', 'גרגר אבק']], [.25, ['a grain of sand', 'גרגר חול']], [.9, ['a poppy seed', 'גרגר פרג']], [3.5, ['a lentil', 'עדשה']], [8, ['a blueberry', 'אוכמנית']], [13, ['a bean', 'שעועית']], [18, ['an olive', 'זית']], [28, ['a strawberry', 'תות']], [48, ['a lime', 'ליים']], [72, ['a lemon', 'לימון']], [105, ['a pear', 'אגס']], [135, ['a mango', 'מנגו']], [180, ['a banana', 'בננה']], [250, ['a loaf of bread', 'כיכר לחם']], [325, ['a watermelon', 'אבטיח']]];
+function startGrowth(back) {   // opened fresh it starts from the first cell; coming back from a part it stays where it was
+  if (!back) week = 0; playing = !back && !reduced; shown = -2; S.baby.solid(look === 'outside'); S.setWeek(week); if (!S.baby.ready) { babyBad = false; S.loadBaby().then(() => { camKey = ''; paintWeek(); }, () => { babyBad = true; paintWeek(); }); }
+}
+const pace = () => { const s = SPEEDS[speed]; return week < 3 ? s[0] * .6 : week < 11 ? s[0] : s[1]; };
+function runGrowth(dt) { const w = week + dt * pace(); if (w > 2.7 && !S.baby.ready) { setWeek(Math.max(week, 2.7)); return; } setWeek(w); if (week >= 38) { playing = false; paintWeek(); } }
+function sizeText() {
+  if (week > 2.6 && !S.baby.ready) return babyBad ? `${t(T.babyFail)} <button class="plain" type="button" id="again">${t(T.retry)}</button>` : `${t(T.babyLoad)}…`;
+  const mm = along(LENGTH, week), g = week >= 9 ? along(WEIGHT, week) : 0, L = mm < 1 ? `${num(mm, 1)} ${lang ? 'מ״מ' : 'mm'}` : mm < 20 ? `${num(mm)} ${lang ? 'מ״מ' : 'mm'}` : `${num(mm / 10)} ${lang ? 'ס״מ' : 'cm'}`, G = g ? (g < 1000 ? `${num(g < 100 ? g : Math.round(g / 10) * 10)} ${lang ? 'גרם' : 'g'}` : `${num(g / 1000, 1)} ${lang ? 'ק״ג' : 'kg'}`) : '';
+  const like = LIKE.filter(l => l[0] <= mm).at(-1)[1]; return `<b>${lang ? `${t(T.long)} <bdi>${L}</bdi>` : `${L} ${t(T.long)}`}${G ? `, <bdi>${G}</bdi>` : ''}</b><span>${t(T.about)} ${t(like)}</span>`;
+}
 function setWeek(w) { week = Math.min(38, Math.max(0, w)); S.setWeek(week); paintWeek(); }
 function paintWeek() {
-  const r = $('weekR'); if (!r) return; r.value = week; r.style.setProperty('--p', week / 38 * 100 + '%'); $('weekNum').textContent = Math.floor(week); $('play').innerHTML = playing ? I.pause : I.play; $('play').setAttribute('aria-label', t(playing ? T.pause : T.play));
+  const r = $('weekR'); if (!r) return; r.value = week; r.style.setProperty('--p', week / 38 * 100 + '%'); const early = week < 1; $('weekUnit').textContent = t(early ? T.day : T.week); $('weekNum').textContent = Math.floor(early ? week * 7 + .01 : week + .001); const sz = sizeText(); if ($('size')._t !== sz) $('size').innerHTML = $('size')._t = sz; $('play').innerHTML = playing ? I.pause : I.play; $('play').setAttribute('aria-label', t(playing ? T.pause : T.play));
   let cur = -1; TIMELINE.forEach(([w], i) => { if (w <= week + .02) cur = i; }); if (cur === shown && $('panel').querySelector('.events [aria-current=true]')) return; shown = cur; document.querySelectorAll('.events button').forEach((b, i) => { b.setAttribute('aria-current', String(i === cur)); b.classList.toggle('later', i > cur); });
-  const c = document.querySelectorAll('.events button')[cur], box = $('panel').querySelector('.p-body'); if (c && playing) box.scrollTo({ top: c.offsetTop - box.clientHeight * .55, behavior: reduced ? 'auto' : 'smooth' });
+  const c = document.querySelectorAll('.events button')[cur], box = $('panel').querySelector('.p-body'); if (c && follow) box.scrollTo({ top: box.scrollTop + c.getBoundingClientRect().top - box.getBoundingClientRect().top - box.querySelector('.when').offsetHeight - 8, behavior: reduced ? 'auto' : 'smooth' });
 }
-function stopGrowth() { playing = false; if (S.state.week < 90) S.setWeek(99); }
+function stopGrowth() { playing = false; if (S.state.week < 90) { S.setWeek(99); camKey = ''; } }
 
 // ---------- The working body ----------
 function alive(on) { const m = MOMENTS.find(x => x.id === (on ? moment : 'rest')); S.state.bpm = on && ownBpm || m.bpm; S.state.breaths = m.br; if (on) S.state.flow = 1; }
@@ -192,11 +213,11 @@ function endTour(nav = true) { tour = -1; $('tour').hidden = true; body.classLis
 const labels = new Map(); let seenAt = 0, camKey = '', ray, tmp;
 const TINY = new Set(['nodes', 'tonsils', 'pituitary', 'omentum', 'adrenals', 'ureters', 'palate', 'discs', 'salivary', 'vas', 'vesicles']);
 function drawLabels(now) {
-  const on = labelsOn && !body.classList.contains('bare') && !S.state.isolate && !(small.matches && idle), W = $('stage').clientWidth, H = $('stage').clientHeight, c = S.camera.position, key = [c.x, c.y, c.z, S.state.explode, S.state.sel, who, S.layer(), S.state.week, S.state.group?.length].map(n => (typeof n === 'number' ? n.toFixed(2) : n)).join();
+  const on = labelsOn && !body.classList.contains('bare') && !S.state.isolate && !(small.matches && idle), W = $('stage').clientWidth, H = $('stage').clientHeight, c = S.camera.position, key = [c.x, c.y, c.z, S.state.explode, S.state.sel, who, S.layer(), S.state.week, S.baby.ready, look, S.state.group?.length].map(n => (typeof n === 'number' ? n.toFixed(2) : n)).join();
   if (on && now - seenAt > 500 && key !== camKey) {
-    seenAt = now; camKey = key; const seen = new Set(); let count = 0; const max = small.matches ? 8 : idle ? 12 : 26;
+    seenAt = now; camKey = key; const seen = new Set(); let count = 0; const max = small.matches ? 8 : idle ? 12 : view.sec === 'growth' ? 9 : 26;
     for (const q of S.seen()) { if (count >= max || q.id === 'skin' || q.id === view.part || q.n < (TINY.has(q.id) ? 40 : 14)) continue; const k = q.id + q.sex; if (view.part && !view.sec && PARTS[q.id].sex && 0) continue; let l = labels.get(k); if (!l) { const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.dir = 'auto'; b.dataset.go = q.id; b.dataset.sex = q.sex; b.textContent = t(PARTS[q.id].n); $('labels').append(b); l = { id: q.id, b, w: 0, p: c.clone() }; labels.set(k, l); }
-      const node = S.bodies[q.sex].by[q.id][0], ctr = tmp.copy(node.c).add(S.bodies[q.sex].root.position).addScaledVector(node.off, S.state.explode); ray.set((q.x / W) * 2 - 1, 1 - (q.y / H) * 2, .5).unproject(S.camera).sub(c).normalize(); S.camera.getWorldDirection(l.p); const depth = ctr.sub(c).dot(l.p); l.p.copy(c).addScaledVector(ray, depth / Math.max(.2, ray.dot(l.p))); l.rank = count++; seen.add(k); }
+      const ctr = S.centre(q, tmp); ray.set((q.x / W) * 2 - 1, 1 - (q.y / H) * 2, .5).unproject(S.camera).sub(c).normalize(); S.camera.getWorldDirection(l.p); const depth = ctr.sub(c).dot(l.p); l.p.copy(c).addScaledVector(ray, depth / Math.max(.2, ray.dot(l.p))); l.rank = count++; seen.add(k); }
     for (const [k, l] of labels) l.see = seen.has(k);
   }
   const boxes = [], hero = idle ? $('hero').getBoundingClientRect() : null, ctl = $('controls').getBoundingClientRect(), pr = $('panel').getBoundingClientRect(), open = body.classList.contains('open');
@@ -211,7 +232,7 @@ function drawLabels(now) {
 // ---------- Input ----------
 const CLICK = {
   brand() { go('home'); if (!idle) S.home(); }, lang() { lang = 1 - lang; store.set('body-lang', lang ? 'he' : 'en'); chrome(); render(true); if (tour >= 0) step(); if (indoors) rooms.paint(); camKey = ''; }, find: openSearch, startTour() { go('tour'); }, goInside() { go('inside'); }, openParts() { go('parts'); },
-  viewToggle(b) { const o = $('controls').classList.toggle('show'); b.setAttribute('aria-expanded', String(o)); }, labelsBtn(b) { labelsOn = !labelsOn; b.setAttribute('aria-pressed', String(labelsOn)); camKey = ''; }, reset: resetAll,
+  viewToggle(b) { const o = $('controls').classList.toggle('show'); b.setAttribute('aria-expanded', String(o)); }, labelsBtn(b) { labelsOn = !labelsOn; b.setAttribute('aria-pressed', String(labelsOn)); camKey = ''; }, reset: resetAll, again() { startGrowth(true); paintWeek(); },
   hide() { leaveIdle(); body.classList.add('bare'); if (view.sec || view.part) go('home'); $('showUi').hidden = false; $('showUi').focus(); }, showUi(b) { body.classList.remove('bare'); b.hidden = true; }, close() { go('home'); }, grow() { tall = !tall; $('panel').classList.toggle('tall', tall); }, backTo() { go(lastSec); },
   prev() { hop(-1); }, next() { hop(1); }, alone() { S.isolate(!S.state.isolate); render(true); }, frame() { S.focus([view.part], null, 1.35, undefined, who === 'both' ? PARTS[view.part].sex : null); }, hips() { setWho('both'); S.setLayer('bone'); markControls(); S.focus(['pelvis', 'sacrum'], [0, .2, 1], 1.35, 1600, 'both'); },
   play() { if (!playing && week >= 38) setWeek(0); playing = !playing; paintWeek(); }, tap, tEnd() { endTour(); }, tPrev() { tour--; step(); }, tNext() { if (tour === TOUR.length - 1) endTour(); else { tour++; step(); } },
@@ -219,8 +240,8 @@ const CLICK = {
 function hop(d) { const L = ORDER.filter(i => !PARTS[i].sex || who === 'both' || PARTS[i].sex === who), i = L.indexOf(view.part); go(L[(i + d + L.length) % L.length]); }
 document.addEventListener('click', e => {
   const b = e.target.closest('button, #brand'); if (!b || !S || b.closest('#marks')) return; const d = b.dataset; if (b.id === 'brand') e.preventDefault();
-  if (d.go) { pickedSex = d.sex || null; go(d.go); } else if (d.sys) go(view.sys === d.sys ? 'systems' : 'system-' + d.sys); else if (d.who) { leaveIdle(); setWho(d.who); if (view.part && PARTS[view.part].sex && d.who !== 'both' && PARTS[view.part].sex !== d.who) go('home'); if (view.part) S.focus([view.part]); else if (view.sys) S.focus(SYSTEMS.find(s => s.id === view.sys).ids, [.26, .06, 1], 1.12); else S.home(1100); camKey = ''; }
-  else if (d.layer) setLayer(d.layer); else if (d.ev !== undefined) { playing = false; setWeek(TIMELINE[+d.ev][0]); } else if (d.moment) { moment = d.moment; ownBpm = null; taps = []; alive(true); render(true); } else if (d.q) { store.set('body-detail', d.q); location.reload(); } else CLICK[b.id]?.(b);
+  if (d.go) { pickedSex = d.sex === 'b' ? null : d.sex || null; go(d.go); } else if (d.sys) go(view.sys === d.sys ? 'systems' : 'system-' + d.sys); else if (d.who) { leaveIdle(); setWho(d.who); if (view.part && PARTS[view.part].sex && d.who !== 'both' && PARTS[view.part].sex !== d.who) go('home'); if (view.part) S.focus([view.part]); else if (view.sys) S.focus(SYSTEMS.find(s => s.id === view.sys).ids, [.26, .06, 1], 1.12); else S.home(1100); camKey = ''; }
+  else if (d.layer) setLayer(d.layer); else if (d.ev !== undefined) { playing = follow = false; setWeek(TIMELINE[+d.ev][0]); follow = true; } else if (d.speed || d.look) { if (d.speed) store.set('body-speed', speed = d.speed); else { look = d.look; S.baby.solid(look === 'outside'); camKey = ''; } b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); } else if (d.moment) { moment = d.moment; ownBpm = null; taps = []; alive(true); render(true); } else if (d.q) { store.set('body-detail', d.q); location.reload(); } else CLICK[b.id]?.(b);
 });
 document.addEventListener('input', e => { const x = e.target; if (x.id === 'explode') { leaveIdle(); setExplode(+x.value); } else if (x.id === 'weekR') { playing = false; setWeek(+x.value); } else if (x.id === 'q') $('list').innerHTML = partList(x.value); });
 document.addEventListener('change', e => { if (e.target.id === 'explode' && !view.part) S.home(900); });
@@ -228,7 +249,7 @@ document.addEventListener('keydown', e => { if (!S || e.metaKey || e.ctrlKey || 
 function pointer() {
   const cv = $('view'), tip = $('tip'); let down = null, mv = null, last = 0;
   cv.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY, performance.now()]; tip.classList.remove('on'); });
-  cv.addEventListener('pointerup', e => { if (indoors || !down) return; const still = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7 && performance.now() - down[2] < 600; down = null; if (!still || tour >= 0) return; const r = cv.getBoundingClientRect(), h = S.pick(e.clientX - r.left, e.clientY - r.top); if (h) { pickedSex = h.sex; go(h.id); } else if (view.part) go(lastSec === 'parts' ? 'home' : lastSec); });
+  cv.addEventListener('pointerup', e => { if (indoors || !down) return; const still = Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7 && performance.now() - down[2] < 600; down = null; if (!still || tour >= 0) return; const r = cv.getBoundingClientRect(), h = S.pick(e.clientX - r.left, e.clientY - r.top); if (h) { pickedSex = h.sex === 'b' ? null : h.sex; go(h.id); } else if (view.part) go(lastSec === 'parts' ? 'home' : lastSec); });
   cv.addEventListener('pointermove', e => { mv = e.pointerType === 'mouse' && !e.buttons ? [e.clientX, e.clientY] : null; }); cv.addEventListener('pointerleave', () => { mv = null; tip.classList.remove('on'); cv.classList.remove('over'); S.hover(null); });
   return now => { if (!mv || indoors || tour >= 0 || now - last < 70) return; last = now; const [x, y] = mv; mv = null; const h = S.pick(x, y), id = h?.id && h.id !== view.part ? h.id : null; cv.classList.toggle('over', !!h); if (view.sec !== 'search') S.hover(id === 'skin' ? null : id); tip.classList.toggle('on', !!id); if (id) { tip.innerHTML = `<b>${t(PARTS[id].n)}</b><span>${t(PARTS[id].role)}</span>`; const w = tip.offsetWidth, hh = tip.offsetHeight; tip.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(8, x + 16))}px,${y + 20 + hh > innerHeight ? y - hh - 12 : y + 20}px)`; } };
 }
@@ -241,7 +262,7 @@ function fail(msg, retry) { $('loadText').innerHTML = `${t(msg)}`; if (retry && 
     const { createBodies } = await import('./scene.js'); const V3 = (await import('three')).Vector3; ray = new V3(); tmp = new V3();
     S = await createBodies($('view'), { lite, reduced, sizes: SIZES, onProgress(a, b) { $('loadBar').style.transform = `scaleX(${Math.min(1, a / b)})`; $('loadText').textContent = `${t(T.loading)}, ${(Math.min(a, b) / 1e6).toFixed(1)} ${t(T.of)} ${(b / 1e6).toFixed(1)} ${t(T.mb)}`; } });
   } catch (e) { console.error(e); return fail(T.failed, true); }
-  window.BODY = S; S.born = id => BORN[id] ?? 99; S.setLayer('muscle', 'm'); S.setLayer('organ', 'f'); S.onUser = () => { if (idle) leaveIdle(); };
+  window.BODY = S; S.born = S.baby.born = id => BORN[id] ?? 99; S.setLayer('muscle', 'm'); S.setLayer('organ', 'f'); S.onUser = () => { if (idle) leaveIdle(); };
   chrome(); const hover = pointer(); addEventListener('resize', () => { S.resize(); layout(); camKey = ''; if (idle) S.home(1); }); small.addEventListener('change', layout); addEventListener('hashchange', route); body.classList.remove('loading'); layout(); S.home(1); if (location.hash.length > 1) route(); $('load').classList.add('done');
-  let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.1, (now - last) / 1000); last = now; if (indoors && inside?.stop) { inside.frame(now, dt); rooms.frame(); return; } if (playing) setWeek(week + dt * (week < 11 ? .9 : 2.6)), week >= 38 && (playing = false, paintWeek()); S.frame(now); hover(now); drawLabels(now); if (view.sec === 'alive') paintAlive(); }; requestAnimationFrame(loop);
+  let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.1, (now - last) / 1000); last = now; if (indoors && inside?.stop) { inside.frame(now, dt); rooms.frame(); return; } if (playing) runGrowth(dt); S.frame(now); hover(now); drawLabels(now); if (view.sec === 'alive') paintAlive(); }; requestAnimationFrame(loop);
 })();

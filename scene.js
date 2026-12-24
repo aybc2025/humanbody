@@ -4,6 +4,7 @@ import { OrbitControls } from './lib/controls/OrbitControls.js';
 import { MeshoptDecoder } from './lib/libs/meshopt_decoder.module.js';
 import { EffectComposer } from './lib/postprocessing/EffectComposer.js';
 import { RenderPass } from './lib/postprocessing/RenderPass.js';
+import { createBaby } from './baby.js';
 import { OutputPass } from './lib/postprocessing/OutputPass.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = THREE.MathUtils.clamp;
@@ -43,7 +44,7 @@ export async function createBodies(canvas, opts) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
   let pr = Math.min(devicePixelRatio || 1, lite ? 1.5 : 2);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, .02, 60), controls = new OrbitControls(camera, canvas);
-  Object.assign(controls, { enableDamping: true, dampingFactor: .07, minDistance: .12, maxDistance: 9, rotateSpeed: .7, zoomSpeed: .9, panSpeed: .8, zoomToCursor: true });
+  Object.assign(controls, { enableDamping: true, dampingFactor: .07, minDistance: .12, maxDistance: 12, rotateSpeed: .7, zoomSpeed: .9, panSpeed: .8, zoomToCursor: true });
   camera.position.set(1, 1, 5); controls.target.set(0, .9, 0);   // a flight needs a real distance to start from
 
   // --- the room: a lit backdrop, a soft floor, three lamps
@@ -120,7 +121,7 @@ export async function createBodies(canvas, opts) {
   function update() {
     for (const b of Object.values(bodies)) for (const n of b.nodes) {
       let on, gh = false; const L = b.layer;
-      if (st.week < 90) { on = n.l !== 'skin' && n.l !== 'fat' && n.l !== 'muscle' && (api.born(n.id, b.sex) <= st.week); gh = n.l === 'skin'; if (n.l === 'muscle') on = false; }
+      if (st.week < 90) on = false;   // before birth: the grown bodies step aside for the baby
       else if (st.group) { on = st.group.includes(n.id); gh = !on && (n.l === 'skin' || (n.l === 'bone' && !st.group.some(i => b.by[i]?.[0].l === 'bone'))); }
       else if (st.sel && b.by[st.sel]) {
         const s = b.by[st.sel][0]; on = n.id === st.sel;
@@ -138,17 +139,21 @@ export async function createBodies(canvas, opts) {
   api.setWho = w => { who = w; const gap = .56 * (1 + .5 * st.explodeTo); for (const b of Object.values(bodies)) { b.onTo = w === 'both' || w === b.sex ? 1 : 0; b.xTo = w === 'both' ? (b.sex === 'f' ? -gap : gap) : 0; if (reduced || !b.placed) { b.x = b.xTo; b.on = b.onTo; b.placed = 1; } } dirty = 3; };
   api.spread = v => { st.explodeTo = v; for (const b of Object.values(bodies)) b.xTo = who === 'both' ? (b.sex === 'f' ? -1 : 1) * .56 * (1 + .5 * v) : 0; }; api.has = (id, s) => !!bodies[s].by[id];
   api.select = (id, iso = false) => { st.sel = id; st.isolate = !!id && iso; update(); }; api.isolate = v => { st.isolate = v && !!st.sel; update(); };
-  api.hover = id => { if (id !== st.hover) { st.hover = id; update(); return true; } }; api.group = g => { st.group = g?.length ? g : null; update(); }; api.setWeek = w => { st.week = w; update(); };
+  api.hover = id => { if (id !== st.hover) { st.hover = id; update(); return true; } }; api.group = g => { st.group = g?.length ? g : null; update(); }; api.setWeek = w => { const turn = (st.week < 90) !== (w < 90); st.week = w; if (turn) { baby.show(w < 90); update(); } };
+  const baby = api.baby = createBaby({ scene, solid, ghostMat, ids, U, reduced, lite }); let asked = null; const growing = () => st.week < 90;
+  api.loadBaby = () => asked ||= fetch(base + 'models/baby.bin').then(r => { if (!r.ok) throw new Error('baby.bin ' + r.status); return r.arrayBuffer(); }).then(b => { baby.attach(b); dirty = 3; }).catch(e => { asked = null; throw e; });
+  // Where a part is, for its label
+  api.centre = (q, out) => { if (q.sex === 'b') return baby.centre(q.id, out); const b = bodies[q.sex], n = b.by[q.id][0]; return out.copy(n.c).add(b.root.position).addScaledVector(n.off, st.explode); };
 
   // --- picking and labels: draw part numbers into a tiny picture
   const rt1 = new THREE.WebGLRenderTarget(1, 1), PW = 200, PH = 150, rtL = new THREE.WebGLRenderTarget(PW, PH), bufL = new Uint8Array(PW * PH * 4), buf1 = new Uint8Array(4); let W = 1, H = 1, ox = 0, oy = 0, cx = 0, cy = 0;
   const applyOffset = () => camera.setViewOffset(W, H, cx, cy, W, H);
-  function drawIds(rt) { for (const b of Object.values(bodies)) for (const n of b.nodes) { n.pick.visible = n.mesh.visible && n.want === 1 && n.app > .5 && b.on > .5; if (n.pick.visible) n.pick.matrixWorld.copy(n.mesh.matrixWorld); } const need = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(pickScene, camera); renderer.setRenderTarget(null); renderer.shadowMap.needsUpdate = need; }
-  api.pick = (x, y) => { camera.setViewOffset(W, H, cx + x - .5, cy + y - .5, 1, 1); camera.updateMatrixWorld(); drawIds(rt1); renderer.readRenderTargetPixels(rt1, 0, 0, 1, 1, buf1); applyOffset(); return buf1[0] ? { id: ids[buf1[0] - 1], sex: buf1[1] > 128 ? 'm' : 'f' } : null; };
+  function drawIds(rt) { if (growing()) baby.beforePick(); else for (const b of Object.values(bodies)) for (const n of b.nodes) { n.pick.visible = n.mesh.visible && n.want === 1 && n.app > .5 && b.on > .5; if (n.pick.visible) n.pick.matrixWorld.copy(n.mesh.matrixWorld); } const need = renderer.shadowMap.needsUpdate; renderer.shadowMap.needsUpdate = false; renderer.setRenderTarget(rt); renderer.setClearColor(0, 1); renderer.clear(); renderer.render(growing() ? baby.pickScene : pickScene, camera); renderer.setRenderTarget(null); renderer.shadowMap.needsUpdate = need; }
+  api.pick = (x, y) => { camera.setViewOffset(W, H, cx + x - .5, cy + y - .5, 1, 1); camera.updateMatrixWorld(); drawIds(rt1); renderer.readRenderTargetPixels(rt1, 0, 0, 1, 1, buf1); applyOffset(); return buf1[0] ? { id: ids[buf1[0] - 1], sex: growing() ? 'b' : buf1[1] > 128 ? 'm' : 'f' } : null; };
   // For every part that can be seen: the middle of what is visible of it
   api.seen = () => {
     applyOffset(); drawIds(rtL); renderer.readRenderTargetPixels(rtL, 0, 0, PW, PH, bufL); const m = new Map();
-    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = (y * PW + x) * 4, v = bufL[i]; if (!v) continue; const k = v * 2 + (bufL[i + 1] > 128); let q = m.get(k); if (!q) m.set(k, q = { n: 0, x: 0, y: 0, id: ids[v - 1], sex: bufL[i + 1] > 128 ? 'm' : 'f', px: [] }); q.n++; q.x += x; q.y += y; if (q.n % 7 === 1) q.px.push(x, y); }
+    for (let y = 0; y < PH; y++) for (let x = 0; x < PW; x++) { const i = (y * PW + x) * 4, v = bufL[i]; if (!v) continue; const k = v * 2 + (bufL[i + 1] > 128); let q = m.get(k); if (!q) m.set(k, q = { n: 0, x: 0, y: 0, id: ids[v - 1], sex: growing() ? 'b' : bufL[i + 1] > 128 ? 'm' : 'f', px: [] }); q.n++; q.x += x; q.y += y; if (q.n % 7 === 1) q.px.push(x, y); }
     return [...m.values()].map(q => { const mx = q.x / q.n, my = q.y / q.n; let b = 1e9, bx = 0, by = 0; for (let i = 0; i < q.px.length; i += 2) { const d = (q.px[i] - mx) ** 2 + (q.px[i + 1] - my) ** 2; if (d < b) { b = d; bx = q.px[i]; by = q.px[i + 1]; } } return { id: q.id, sex: q.sex, n: q.n, x: (bx + .5) / PW * W, y: (1 - (by + .5) / PH) * H }; }).sort((a, b) => b.n - a.n);
   };
   api.setOffset = (x, y) => { ox = x; oy = y; };
@@ -158,10 +163,10 @@ export async function createBodies(canvas, opts) {
   api.flyTo = (pos, target, ms = 1500) => { if (reduced) { fly = null; camera.position.copy(pos); controls.target.copy(target); controls.enabled = true; controls.update(); return; } const s0 = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target)), s1 = new THREE.Spherical().setFromVector3(pos.clone().sub(target)); let d = s1.theta - s0.theta; d = ((d + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; s0.radius = Math.max(s0.radius, .01); s1.radius = Math.max(s1.radius, .01); fly = { t: 0, ms, s0, s1, d, a: controls.target.clone(), b: target.clone() }; controls.enabled = false; };
   const boxOf = (list, wantSex) => { const lo = V(99, 99, 99), hi = V(-99, -99, -99); for (const b of shown()) { if (wantSex && b.sex !== wantSex) continue; for (const n of b.nodes) if (list.includes(n.id)) { const o = V(b.xTo, b.root.position.y, 0).addScaledVector(n.off, st.explodeTo); lo.min(n.a.clone().add(o)); hi.max(V().fromArray(n.hi).add(o)); } } return lo.x > hi.x ? null : [lo, hi]; };
   const free = () => [Math.max(.3, 1 - 2 * Math.abs(ox) / W), Math.max(.35, 1 - 2 * Math.abs(oy) / H)];
-  function frameBox([lo, hi], dir, pad, ms) { const c = lo.clone().add(hi).multiplyScalar(.5), s = hi.clone().sub(lo), [fx, fy] = free(), k = 2 * Math.tan(camera.fov * Math.PI / 360), v = V(...dir).normalize(), wide = Math.abs(v.z) * s.x + Math.abs(v.x) * s.z, d = Math.max((s.y + .3 * Math.abs(v.y) * s.z) / (k * fy), wide / (k * fx * W / H)) * pad + (Math.abs(v.z) * s.z + Math.abs(v.x) * s.x) / 2; api.flyTo(c.clone().addScaledVector(v, clamp(d, .16, 8)), c, ms); }
+  function frameBox([lo, hi], dir, pad, ms, far = 8) { const c = lo.clone().add(hi).multiplyScalar(.5), s = hi.clone().sub(lo), [fx, fy] = free(), k = 2 * Math.tan(camera.fov * Math.PI / 360), v = V(...dir).normalize(), wide = Math.abs(v.z) * s.x + Math.abs(v.x) * s.z, d = Math.max((s.y + .3 * Math.abs(v.y) * s.z) / (k * fy), wide / (k * fx * W / H)) * pad + (Math.abs(v.z) * s.z + Math.abs(v.x) * s.x) / 2; api.flyTo(c.clone().addScaledVector(v, clamp(d, .16, far)), c, ms); }
   // A single sex is enough to look at one organ: both bodies would leave it tiny
   api.focus = (list, dir, pad = 1.35, ms, sex) => { let b = boxOf(list, sex === 'both' ? null : sex || (who === 'both' ? (list.length === 1 && !bodies.f.by[list[0]] ? 'm' : 'f') : null)); if (!b) return; const big = b[1].y - b[0].y > .5; if (who === 'both' && big && !sex) { const d = dir || VIEW[list[0]] || [.26, .06, 1]; if (list.length === 1 || b[1].y - b[0].y > 1.1) { api.home(ms, [d[0] * .6, d[1] * .5, d[2]]); return; } b = boxOf(list) || b; b[0].x = Math.min(b[0].x, -.8); b[1].x = Math.max(b[1].x, .85); } let v = dir || VIEW[list[0]]; const n = bodies[who === 'm' ? 'm' : 'f'].by[list[0]]?.[0]; if (!v) v = [.42, .1, 1]; if (big) v = [v[0] * .6, v[1] * .5, v[2]]; frameBox(b, v, n && n.size.length() < .1 ? pad * 1.7 : pad, ms); };
-  api.home = (ms, dir = [.26, .06, 1]) => { const e = st.explodeTo, l = shown(), lo = V(99, 0, -.2), hi = V(-99, 0, .2); for (const b of l) { const x = b.xTo; lo.x = Math.min(lo.x, x + b.lo.x * (1 + .25 * e)); hi.x = Math.max(hi.x, x + b.hi.x * (1 + .25 * e)); hi.y = Math.max(hi.y, b.h * (1 + .17 * e)); } lo.y -= .04 * (1 + 2 * e); frameBox([lo, hi], dir, W < H ? 1.3 : 1.07, ms); };
+  api.home = (ms, dir = [.26, .06, 1]) => { if (growing()) { frameBox([V(-.7, -.1, -.95), V(.7, 1.9, 1)], [1, .1, .55], W < H ? 1.2 : 1.04, ms, 12); return; } const e = st.explodeTo, l = shown(), lo = V(99, 0, -.2), hi = V(-99, 0, .2); for (const b of l) { const x = b.xTo; lo.x = Math.min(lo.x, x + b.lo.x * (1 + .25 * e)); hi.x = Math.max(hi.x, x + b.hi.x * (1 + .25 * e)); hi.y = Math.max(hi.y, b.h * (1 + .17 * e)); } lo.y -= .04 * (1 + 2 * e); frameBox([lo, hi], dir, W < H ? 1.3 : 1.07, ms); };
   controls.addEventListener('start', () => { fly = null; controls.enabled = true; api.onUser?.(); }); const stop = () => { if (fly) { fly = null; controls.enabled = true; } }; canvas.addEventListener('pointerdown', stop, true); canvas.addEventListener('wheel', stop, { capture: true, passive: true });
 
   let composer = null; if (!lite) { composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new RenderPass(scene, camera)); composer.addPass(new OutputPass()); }
@@ -175,8 +180,9 @@ export async function createBodies(canvas, opts) {
     U.t.value += dt; if (st.alive && !reduced) { phase += dt * st.bpm / 60; breath += dt * st.breaths / 60; } U.pulse.value = phase; const fw = st.flow; U.flow.value += (fw - U.flow.value) * k(3);
     if (Math.abs(st.explodeTo - ex) > .0004) { ex += (st.explodeTo - ex) * k(5); dirty = 2; } else ex = st.explodeTo; st.explode = ex;
     dim += ((st.sel || st.group ? .5 : 1) * (lite ? .62 : 1) - dim) * k(5); const p = phase % 1, sq = Math.exp(-(((p - .12) / .07) ** 2)) * .6 + Math.exp(-(((p - .3) / .1) ** 2)), br = .5 - .5 * Math.cos(breath * 2 * Math.PI), deep = st.breaths > 20 ? 1.5 : 1;
+    if (baby.frame(dt, growing() ? st.week : baby.week, sq)) dirty = Math.max(dirty, 1);
     for (const b of Object.values(bodies)) {
-      if (Math.abs(b.xTo - b.x) > 1e-4 || Math.abs(b.onTo - b.on) > 1e-3) { b.x += (b.xTo - b.x) * k(5); b.on += (b.onTo - b.on) * k(7); dirty = 2; } else { b.x = b.xTo; b.on = b.onTo; } b.root.position.x = b.x; b.root.visible = b.on > .01; discs[b.sex].position.x = b.x; discs[b.sex].material.uniforms.a.value = b.on * (1 - ex * .5); discs[b.sex].visible = b.on > .01;
+      if (Math.abs(b.xTo - b.x) > 1e-4 || Math.abs(b.onTo - b.on) > 1e-3) { b.x += (b.xTo - b.x) * k(5); b.on += (b.onTo - b.on) * k(7); dirty = 2; } else { b.x = b.xTo; b.on = b.onTo; } b.root.position.x = b.x; b.root.visible = b.on > .01; discs[b.sex].position.x = b.x; discs[b.sex].material.uniforms.a.value = b.on * (1 - ex * .5) * (1 - baby.on); discs[b.sex].visible = b.on * (1 - baby.on) > .01;
       for (const n of b.nodes) {
         if (n.app !== n.want) { n.app = reduced ? n.want : clamp(n.app + Math.sign(n.want - n.app) * dt * 2.6, 0, 1); dirty = 2; } if (n.gh !== n.ghWant) n.gh = reduced ? n.ghWant : clamp(n.gh + Math.sign(n.ghWant - n.gh) * dt * 2.6, 0, 1); n.sel += ((n.selWant || 0) - n.sel) * k(12);
         const app = n.app * b.on, m = n.mesh; m.visible = app > .004; n.ghost.visible = n.gh * b.on > .004; n.u.uApp.value = app; n.u.uSel.value = n.sel; if (!m.visible && !n.ghost.visible) continue;
