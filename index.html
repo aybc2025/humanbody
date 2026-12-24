@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<title>The human body</title>
+<meta name="description" content="A 3D woman and man in Hebrew and English. Peel the skin, muscles, vessels, organs and bones, click any of 102 parts to read about it, watch the heart beat, see how a body forms before birth, and look around in 20 places inside.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#061110">
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Human body">
+<script>
+  // Pick the language before the first paint
+  (function () {
+    var l; try { l = localStorage.getItem('body-lang'); } catch (e) {}
+    if (!l) l = /^(he|iw)/i.test(navigator.language || '') ? 'he' : 'en';
+    document.documentElement.lang = l; document.documentElement.dir = l === 'he' ? 'rtl' : 'ltr';
+  })();
+</script>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body class="loading">
+  <main id="stage">
+    <canvas id="view" tabindex="0"></canvas>
+    <div id="labels"></div>
+    <div id="tip" role="status"></div>
+  </main>
+
+  <header id="top">
+    <a id="brand" href="#home"></a>
+    <nav id="nav"></nav>
+    <button id="find" class="ghost" type="button" aria-keyshortcuts="/"></button>
+    <button id="lang" class="ghost" type="button"></button>
+  </header>
+
+  <section id="hero">
+    <h1 id="heroTitle"></h1>
+    <p id="heroText"></p>
+    <div class="row">
+      <button id="startTour" class="primary" type="button"></button>
+      <button id="goInside" class="ghost" type="button"></button>
+      <button id="openParts" class="ghost" type="button"></button>
+    </div>
+  </section>
+
+  <div id="controls"></div>
+  <aside id="panel" hidden></aside>
+  <div id="tour" hidden></div>
+  <div id="inside" hidden></div>
+  <button id="showUi" class="ghost" type="button" hidden></button>
+
+  <div id="load">
+    <p class="load-title"><span lang="en">The human body</span><span lang="he">גוף האדם</span></p>
+    <div class="bar"><i id="loadBar"></i></div>
+    <p id="loadText"><span lang="en">Getting the 3D models ready</span><span lang="he">מכין את הדגמים התלת־ממדיים</span></p>
+  </div>
+  <script type="module" src="app.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>
