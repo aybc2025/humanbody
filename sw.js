@@ -5,7 +5,7 @@
 const PREFIX = 'humanbody-', LARGE_VERSION = 2;
 const SMALL = PREFIX + 'small-v1', LARGE = PREFIX + 'large-v' + LARGE_VERSION;
 const CORE = [
-  './', 'style.css', 'app.js', 'data.js', 'scene.js', 'search.js', 'inside.js', 'inside-ui.js', 'inside-data.js', 'plan.js', 'pwa.js', 'manifest.webmanifest',
+  './', 'style.css', 'app.js', 'data.js', 'scene.js', 'baby.js', 'search.js', 'inside.js', 'inside-ui.js', 'inside-data.js', 'plan.js', 'pwa.js', 'manifest.webmanifest',
   'fonts/fonts.css', ...[300, 400, 500, 600].flatMap(w => [`fonts/plex-latin-${w}.woff2`, `fonts/plex-hebrew-${w}.woff2`]),
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/favicon-32.png',
   'lib/three.module.min.js', 'lib/three.core.min.js', 'lib/controls/OrbitControls.js', 'lib/libs/meshopt_decoder.module.js',

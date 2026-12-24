@@ -363,6 +363,10 @@ export const BORN = {
 };
 export const TIMELINE = [
   [0, null, ['Egg and sperm join. The first cell is about 0.1 mm wide.', 'ביצית ותא זרע מתחברים. התא הראשון ברוחב של כ־0.1 מ״מ.']],
+  [.2, null, ['The cell splits in two, then four, then eight. The whole ball stays the same size, so each cell gets smaller.', 'התא מתחלק לשניים, לארבעה ואז לשמונה. הכדור כולו נשאר באותו גודל, ולכן כל תא נעשה קטן יותר.']],
+  [.8, null, ['A hollow ball. The small group of cells on one side will become the baby, and the wall will help build the placenta.', 'כדור חלול. קבוצת התאים הקטנה בצד אחד תהפוך לתינוק, והדופן תעזור לבנות את השליה.']],
+  [1, null, ['The ball settles into the lining of the womb.', 'הכדור נקלט ברירית הרחם.']],
+  [2, null, ['The baby is a flat disc between two tiny sacs. One fills with the fluid it will float in, and the other is the yolk sac.', 'העובר הוא דיסקה שטוחה בין שני שקים זעירים. האחד יתמלא בנוזל שבו הוא יצוף, והשני הוא שק החלמון.']],
   [3, 'heart', ['The heart starts beating, as a simple tube, around day 22. The brain and spinal cord begin as a groove that folds shut.', 'הלב מתחיל לפעום סביב היום ה־22, והוא עוד צינור פשוט. המוח וחוט השדרה מתחילים כחריץ שמתקפל ונסגר.']],
   [4, 'eyes', ['Eyes, ears, liver and lungs begin. Small buds show where the arms and legs will be.', 'העיניים, האוזניים, הכבד והריאות מתחילים להיווצר. ניצנים קטנים מראים איפה יהיו הידיים והרגליים.']],
   [5, 'kidneys', ['The kidneys that will stay for life begin to form. The gut is a tube.', 'הכליות שיישארו לכל החיים מתחילות להיווצר. המעי הוא צינור.']],

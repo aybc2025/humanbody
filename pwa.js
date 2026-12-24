@@ -9,7 +9,7 @@ if ('serviceWorker' in navigator) {
         if (document.body.classList.contains('loading')) return;
         clearInterval(started);
         const used = performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/models\/[^/]+\.bin$/.test(n));
-        reg.active.postMessage({ type: 'save', urls: [...new Set(used)] });
+        reg.active.postMessage({ type: 'save', urls: [...new Set([...used, 'models/baby.bin'])] });
       }, 1000);
     } catch (e) { console.warn('Offline support is off:', e.message); }
   });
