@@ -37,6 +37,19 @@ def simp(v,t,tri):
     if len(t)>tri:
         o=np.zeros(len(t)*3,np.uint32); e=np.zeros(1,np.float32); n=mo.simplify(o,t.reshape(-1).astype(np.uint32),v,target_index_count=int(tri)*3,target_error=.6,result_error=e); t=o[:n].reshape(-1,3).astype(np.int64)
     m=np.unique(t); r=np.zeros(len(v),np.int64); r[m]=np.arange(len(m)); return v[m],r[t]
+def cap(v,t):   # close every opening with a rounded patch
+    v=v.astype(np.float64); u,inv=np.unique(np.round(v,5),axis=0,return_inverse=True); t=inv.reshape(-1)[t]; t=t[(t[:,0]!=t[:,1])&(t[:,1]!=t[:,2])&(t[:,0]!=t[:,2])]; v=u; e=np.vstack([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); S_={tuple(x) for x in e}; nx={b:a for a,b in e if (b,a) not in S_}; mid=v.mean(0); V=[v]; T=[t]; n0=len(v)
+    while nx:
+        a=next(iter(nx)); L=[a]; b=nx.pop(a)
+        while b!=a and b in nx: L.append(b); b=nx.pop(b)
+        if len(L)<3: continue
+        P_=v[L]; c=P_.mean(0); n=sum(np.cross(P_[i]-c,P_[(i+1)%len(L)]-c) for i in range(len(L))); n/=np.linalg.norm(n)+1e-12; r=np.linalg.norm(P_-c,axis=1).mean(); n=n if n@(c-mid)>0 else -n; prev=np.array(L); print('closed an opening, radius mm',round(r*1000,1),'points',len(L))
+        for k in (.85,.68,.5,.3,.12):
+            Q_=c+(P_-c)*k+n*r*.22*(1-k*k); V.append(Q_); cur=np.arange(n0,n0+len(L)); n0+=len(L)
+            for i in range(len(L)): j=(i+1)%len(L); T.append(np.array([[prev[i],prev[j],cur[i]],[prev[j],cur[j],cur[i]]]))
+            prev=cur
+        V.append((c+n*r*.22)[None]); T.append(np.array([[prev[i],prev[(i+1)%len(L)],n0] for i in range(len(L))])); n0+=1
+    return np.vstack(V).astype(np.float32),np.vstack(T)
 def eso():
     a=D[f'VH_{S}_'+('trachea' if f'VH_{S}_trachea' in D else 'x')]['v'] if f'VH_{S}_trachea' in D else np.vstack([d['v'] for k,d in D.items() if 'trachea' in k])
     st=R['Stomach']['v']; hi=st[st[:,1]>st[:,1].max()-.05]; card=hi[np.argsort(hi[:,0])[:12]].mean(0); vb=lambda n:D[f'VH_{S}_{n}']['v']; fr=lambda q:[(q[:,0].min()+q[:,0].max())/2,q[:,1].mean(),q[:,2].max()]
@@ -60,6 +73,7 @@ for i in ids:
     if i in('cerebrum','cerebellum','brainstem'):
         if 'BC' not in globals(): A_=np.vstack([d['v'] for q_,d in D.items() if 'Allen_brain' in str(d['path'])]); BC=(A_.min(0)+A_.max(0))/2
         f_=.955 if sx=='f' else .985; g=[(a_,(b_-BC)*f_+BC,c_) for a_,b_,c_ in g]
+    if i=='stomach': g=[(k_,*cap(v_,t_)) for k_,v_,t_ in g]
     got[i]=g
     if not g: print('EMPTY',i)
 left=[k for k in R if k not in used and R[k]['c'] in 'bm']; pass

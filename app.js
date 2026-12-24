@@ -13,7 +13,7 @@ const T = {
   heroText: ['A woman and a man, inside and out. Drag to turn them, scroll to move closer, and click any part to find out what it does.', 'אישה וגבר, מבפנים ומבחוץ. גררו כדי לסובב, גללו כדי להתקרב, ולחצו על כל חלק כדי לגלות מה הוא עושה.'],
   heroTouch: ['A woman and a man, inside and out. Drag to turn them, pinch to move closer, and tap any part to find out what it does.', 'אישה וגבר, מבפנים ומבחוץ. גררו כדי לסובב, צבטו כדי להתקרב, והקישו על כל חלק כדי לגלות מה הוא עושה.'],
   tour: ['Take the tour', 'לסיור מודרך'], allParts: ['See all parts', 'לכל החלקים'], goInside: ['Go inside', 'כניסה פנימה'], seeInside: ['Look inside', 'מבט מבפנים'],
-  parts: ['Parts', 'חלקים'], systems: ['Systems', 'מערכות'], growth: ['Growth', 'גדילה'], compare: ['Woman and man', 'אישה וגבר'], alive: ['Heartbeat', 'דופק'], data: ['Data', 'נתונים'], inside: ['Inside', 'בפנים'],
+  parts: ['Parts', 'חלקים'], systems: ['Systems', 'מערכות'], growth: ['Growth', 'גדילה'], compare: ['Compare', 'השוואה'], alive: ['Heartbeat', 'דופק'], data: ['Data', 'נתונים'], inside: ['Inside', 'בפנים'],
   partsT: ['Every part', 'כל החלקים'], systemsT: ['How it works', 'איך זה עובד'], growthT: ['How a body is built', 'איך נבנה גוף'], compareT: ['Woman and man', 'אישה וגבר'], aliveT: ['A working body', 'גוף בפעולה'], dataT: ['The body in numbers', 'הגוף במספרים'], searchT: ['Search results', 'תוצאות החיפוש'],
   close: ['Close', 'סגירה'], bigger: ['Change panel height', 'שינוי גובה החלונית'], prev: ['Previous part', 'החלק הקודם'], next: ['Next part', 'החלק הבא'],
   explode: ['Pull apart', 'פירוק'], labels: ['Labels', 'תוויות'], reset: ['Reset view', 'איפוס תצוגה'], hide: ['Hide controls', 'הסתרת הפקדים'], show: ['Show controls', 'הצגת הפקדים'], view: ['View options', 'אפשרויות תצוגה'],
@@ -35,7 +35,7 @@ const T = {
   noGl: ['This page needs 3D graphics (WebGL 2), and this browser has it turned off or does not support it. Try another browser, or turn on hardware acceleration in the browser settings.', 'הדף הזה דורש גרפיקה תלת־ממדית (WebGL 2), והיא כבויה או לא נתמכת בדפדפן הזה. נסו דפדפן אחר, או הפעילו האצת חומרה בהגדרות הדפדפן.'],
   failed: ['The models did not finish loading. Check your connection and try again.', 'טעינת הדגמים לא הושלמה. בדקו את החיבור ונסו שוב.'], retry: ['Try again', 'ניסיון נוסף'], loading: ['Loading the 3D models', 'טוען את הדגמים התלת־ממדיים'], mb: ['MB', 'מ״ב'], of: ['of', 'מתוך'],
 };
-const SIZES = { 'models/body-f-hd.bin': 6976298, 'models/body-f-lite.bin': 2923224, 'models/body-m-hd.bin': 6892141, 'models/body-m-lite.bin': 2884565 };
+const SIZES = { 'models/body-f-hd.bin': 6980440, 'models/body-f-lite.bin': 2924177, 'models/body-m-hd.bin': 6896226, 'models/body-m-lite.bin': 2885671 };
 
 const ico = d => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const I = {
@@ -117,10 +117,12 @@ function render(keepScroll) {
   }
   p.classList.toggle('closed', !open); p.classList.toggle('tall', tall); p.classList.toggle('finding', key === 'search'); body.classList.toggle('open', open); if (key === 'growth' && open) paintWeek(); markNav(); markControls(); layout();
 }
+// On the opening screen the bodies stand beside the text, or above it when the window is tall and narrow
+const openingOffset = () => (small.matches && innerHeight > innerWidth ? [0, innerHeight * .15] : [(lang ? 1 : -1) * innerWidth * (small.matches ? .24 : .19), small.matches ? 0 : 24]);
 function layout() {
-  if (!S) return; const open = body.classList.contains('open');
-  if (small.matches) S.setOffset(0, tour >= 0 ? 80 : open ? Math.min(innerHeight * .235 + 6, 220) : idle ? innerHeight * .15 : 0);
-  else S.setOffset(open ? (lang ? -1 : 1) * $('panel').offsetWidth / 2 : idle ? (lang ? 1 : -1) * innerWidth * .19 : 0, tour >= 0 ? 80 : 24);
+  if (!S) return; const open = body.classList.contains('open'); if (idle && !open && tour < 0) { S.setOffset(...openingOffset()); return; }
+  if (small.matches) S.setOffset(0, tour >= 0 ? 80 : open ? Math.min(innerHeight * .235 + 6, 220) : 0);
+  else S.setOffset(open ? (lang ? -1 : 1) * $('panel').offsetWidth / 2 : 0, tour >= 0 ? 80 : 24);
 }
 
 // ---------- Moving between places ----------
@@ -240,6 +242,6 @@ function fail(msg, retry) { $('loadText').innerHTML = `${t(msg)}`; if (retry && 
     S = await createBodies($('view'), { lite, reduced, sizes: SIZES, onProgress(a, b) { $('loadBar').style.transform = `scaleX(${Math.min(1, a / b)})`; $('loadText').textContent = `${t(T.loading)}, ${(Math.min(a, b) / 1e6).toFixed(1)} ${t(T.of)} ${(b / 1e6).toFixed(1)} ${t(T.mb)}`; } });
   } catch (e) { console.error(e); return fail(T.failed, true); }
   window.BODY = S; S.born = id => BORN[id] ?? 99; S.setLayer('muscle', 'm'); S.setLayer('organ', 'f'); S.onUser = () => { if (idle) leaveIdle(); };
-  chrome(); const hover = pointer(); addEventListener('resize', () => { S.resize(); layout(); camKey = ''; if (idle) S.home(1); }); small.addEventListener('change', layout); addEventListener('hashchange', route); body.classList.remove('loading'); layout(); S.setOffset(...[small.matches ? 0 : (lang ? 1 : -1) * innerWidth * .19, small.matches ? innerHeight * .15 : 24]); S.home(1); if (location.hash.length > 1) route(); $('load').classList.add('done');
+  chrome(); const hover = pointer(); addEventListener('resize', () => { S.resize(); layout(); camKey = ''; if (idle) S.home(1); }); small.addEventListener('change', layout); addEventListener('hashchange', route); body.classList.remove('loading'); layout(); S.home(1); if (location.hash.length > 1) route(); $('load').classList.add('done');
   let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.1, (now - last) / 1000); last = now; if (indoors && inside?.stop) { inside.frame(now, dt); rooms.frame(); return; } if (playing) setWeek(week + dt * (week < 11 ? .9 : 2.6)), week >= 38 && (playing = false, paintWeek()); S.frame(now); hover(now); drawLabels(now); if (view.sec === 'alive') paintAlive(); }; requestAnimationFrame(loop);
 })();
