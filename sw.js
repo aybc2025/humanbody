@@ -2,7 +2,7 @@
 // Small files (page, code, text, fonts): network first, so a push to the repository shows up on the
 // next visit, with the saved copy used when there is no connection.
 // Large files (3D models): saved copy first. After replacing one, raise LARGE_VERSION.
-const PREFIX = 'humanbody-', LARGE_VERSION = 1;
+const PREFIX = 'humanbody-', LARGE_VERSION = 2;
 const SMALL = PREFIX + 'small-v1', LARGE = PREFIX + 'large-v' + LARGE_VERSION;
 const CORE = [
   './', 'style.css', 'app.js', 'data.js', 'scene.js', 'search.js', 'inside.js', 'inside-ui.js', 'inside-data.js', 'plan.js', 'pwa.js', 'manifest.webmanifest',
