@@ -116,7 +116,7 @@ function partList(q) { const hits = q.trim() ? new Set(searchParts(q)) : null; l
 function render(keepScroll) {
   const p = $('panel'), key = view.part ? 'part' : view.sec, open = !!key && tour < 0, old = p.querySelector('.p-body')?.scrollTop || 0;
   if (open) {
-    const crumb = view.part ? `<button class="crumb" type="button" id="backTo">${I.left}${t(T[lastSec + 'T'])}</button><button class="icon" type="button" id="prev" aria-label="${t(T.prev)}">${I.left}</button><button class="icon" type="button" id="next" aria-label="${t(T.next)}">${I.right}</button>` : key === 'search' ? finder.head() : '<span class="crumb"></span>';
+    if (!body.classList.contains('open')) closeMenu(); const crumb = view.part ? `<button class="crumb" type="button" id="backTo">${I.left}${t(T[lastSec + 'T'])}</button><button class="icon" type="button" id="prev" aria-label="${t(T.prev)}">${I.left}</button><button class="icon" type="button" id="next" aria-label="${t(T.next)}">${I.right}</button>` : key === 'search' ? finder.head() : '<span class="crumb"></span>';
     p.innerHTML = `<div class="p-head">${crumb}<button class="icon" type="button" id="grow" aria-label="${t(T.bigger)}">${I.up}</button><button class="icon" type="button" id="close" aria-label="${t(T.close)}">${I.close}</button></div><div class="p-body">${PANELS[key]()}</div>`;
     if (key === 'search') finder.mount(p); if (keepScroll) p.querySelector('.p-body').scrollTop = old; if (p.hidden) { p.hidden = false; p.classList.add('closed'); p.offsetWidth; }
   }
@@ -152,7 +152,13 @@ function setWho(w) { who = w; S.setWho(w); markControls(); }
 function setLayer(L) { leaveIdle(); S.setLayer(L); if (view.part || view.sys || ['growth', 'alive', 'search'].includes(view.sec)) go('home'); markControls(); }
 function leaveIdle() { if (idle) { idle = false; $('hero').classList.add('off'); layout(); } }
 function setExplode(v) { exploded = v; S.spread(v); const e = $('explode'); if (e) { e.value = v; e.style.setProperty('--p', v * 100 + '%'); } }
-function resetAll() { setExplode(0); if (view.part || view.sys) go('home'); S.select(null); S.home(); }
+function closeMenu() { $('controls').classList.remove('show'); $('viewToggle').setAttribute('aria-expanded', 'false'); }   // the controls menu on phones
+function openingLayers() { S.setLayer('muscle', 'm'); S.setLayer('organ', 'f'); }
+// Everything goes back to how the page opened, except the language and the labels switch
+function resetAll() {
+  if (view.part || view.sec) goNow('home');   // at once, so the camera frames the bodies with the panel already closed
+  setExplode(0); setWho('both'); openingLayers(); idle = true; $('hero').classList.remove('off'); closeMenu(); markControls(); layout(); S.home();
+}
 
 // ---------- Inside the body ----------
 async function goIndoors(id, point) {
@@ -262,7 +268,7 @@ function fail(msg, retry) { $('loadText').innerHTML = `${t(msg)}`; if (retry && 
     const { createBodies } = await import('./scene.js'); const V3 = (await import('three')).Vector3; ray = new V3(); tmp = new V3();
     S = await createBodies($('view'), { lite, reduced, sizes: SIZES, onProgress(a, b) { $('loadBar').style.transform = `scaleX(${Math.min(1, a / b)})`; $('loadText').textContent = `${t(T.loading)}, ${(Math.min(a, b) / 1e6).toFixed(1)} ${t(T.of)} ${(b / 1e6).toFixed(1)} ${t(T.mb)}`; } });
   } catch (e) { console.error(e); return fail(T.failed, true); }
-  window.BODY = S; S.born = S.baby.born = id => BORN[id] ?? 99; S.setLayer('muscle', 'm'); S.setLayer('organ', 'f'); S.onUser = () => { if (idle) leaveIdle(); };
+  window.BODY = S; S.born = S.baby.born = id => BORN[id] ?? 99; openingLayers(); S.onUser = () => { if (idle) leaveIdle(); };
   chrome(); const hover = pointer(); addEventListener('resize', () => { S.resize(); layout(); camKey = ''; if (idle) S.home(1); }); small.addEventListener('change', layout); addEventListener('hashchange', route); body.classList.remove('loading'); layout(); S.home(1); if (location.hash.length > 1) route(); $('load').classList.add('done');
   let last = performance.now(); const loop = now => { requestAnimationFrame(loop); if (window.HOLD) return; const dt = Math.min(.1, (now - last) / 1000); last = now; if (indoors && inside?.stop) { inside.frame(now, dt); rooms.frame(); return; } if (playing) runGrowth(dt); S.frame(now); hover(now); drawLabels(now); if (view.sec === 'alive') paintAlive(); }; requestAnimationFrame(loop);
 })();
